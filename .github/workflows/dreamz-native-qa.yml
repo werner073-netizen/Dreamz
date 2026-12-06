@@ -1,0 +1,31 @@
+name: Dreamz native QA
+on:
+  push:
+    branches: ['dreamz/baseline-qa']
+    paths: ['.github/workflows/dreamz-native-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      SQLX_OFFLINE: 'true'
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libclang-dev libasound2-dev libxdo-dev libdbus-1-dev build-essential clang file jq perl cmake nasm rpm zsync gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f
+        with:
+          toolchain: stable
+      - run: npm ci --ignore-scripts
+        working-directory: frontend
+      - run: npx --no-install nx run artcraft:build
+        working-directory: frontend
+      - run: cargo check --locked -p artcraft
+      - run: cargo build --locked -p artcraft
