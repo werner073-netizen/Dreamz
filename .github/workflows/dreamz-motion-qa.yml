@@ -32,14 +32,22 @@ jobs:
               size,kind=struct.unpack_from("<I4s",b,20+n)
               assert kind==b"BIN\x00" and size==d["buffers"][0]["byteLength"]
               assert len(b)==28+n+size
-              assert len(d["nodes"])==11
+              assert len(d["nodes"])==22
+              assert len(d["skins"][0]["joints"])==11
+              for mesh in d["meshes"]:
+                  attrs=mesh["primitives"][0]["attributes"]
+                  assert "JOINTS_0" in attrs and "WEIGHTS_0" in attrs
+                  w=d["bufferViews"][d["accessors"][attrs["WEIGHTS_0"]]["bufferView"]]
+                  for weights in struct.iter_unpack("<4f",b[28+n+w["byteOffset"]:28+n+w["byteOffset"]+w["byteLength"]]):
+                      assert all(0<=x<=1 for x in weights) and abs(sum(weights)-1)<1e-5
               assert len(d["animations"][0]["channels"])==11
               assert any(c["target"]=={"node":0,"path":"translation"} for c in d["animations"][0]["channels"])
               for v in d["bufferViews"]:
                   assert v["byteOffset"]+v["byteLength"]<=size
               assert len(d["meshes"])==11
-              for a in d["accessors"][1:]:
-                  if a["type"]!="VEC4": continue
+              for channel in d["animations"][0]["channels"]:
+                  if channel["target"]["path"]!="rotation": continue
+                  a=d["accessors"][d["animations"][0]["samplers"][channel["sampler"]]["output"]]
                   v=d["bufferViews"][a["bufferView"]]
                   for q in struct.iter_unpack("<4f",b[28+n+v["byteOffset"]:28+n+v["byteOffset"]+v["byteLength"]]):
                       assert abs(sum(x*x for x in q)-1)<1e-5
