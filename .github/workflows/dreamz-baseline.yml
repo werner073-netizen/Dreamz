@@ -1,0 +1,29 @@
+name: Dreamz baseline QA
+on:
+  push:
+    branches: ['dreamz/baseline-qa']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dreamz-baseline-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/unix-dev.test.mjs
+      - run: npx --no-install nx run artcraft:build
