@@ -50,20 +50,26 @@ for name,amp,cycles in [("idle",.08,1),("walk",.45,2),("run",.8,3),("jump",.6,1)
         normals=[]
         indices=[]
         rings,segments=16,24
-        for r in range(rings+1):
-            theta=math.pi*r/rings
-            for s in range(segments+1):
-                phi=2*math.pi*s/segments
-                x,y,z=math.sin(theta)*math.cos(phi),math.cos(theta),math.sin(theta)*math.sin(phi)
-                verts.append((cx+sx*x,cy+sy*y,cz+sz*z))
-                n=(x/sx,y/sy,z/sz)
-                length=math.sqrt(sum(v*v for v in n))
-                normals.append(tuple(v/length for v in n))
-        for r in range(rings):
-            for s in range(segments):
-                a=r*(segments+1)+s
-                b=a+segments+1
-                indices.extend([a,a+1,b,b,a+1,b+1])
+        parts=[(sx,sy,sz,cx,cy,cz)]
+        if i in (4,6): parts.append((.065,.095,.045,0,-.32,0))
+        if i in (8,10): parts.append((.085,.065,.15,0,-.45,.065))
+        if i==2: parts.append((.075,.10,.075,0,-.09,0))
+        for sx,sy,sz,cx,cy,cz in parts:
+            base=len(verts)
+            for r in range(rings+1):
+                theta=math.pi*r/rings
+                for s in range(segments+1):
+                    phi=2*math.pi*s/segments
+                    x,y,z=math.sin(theta)*math.cos(phi),math.cos(theta),math.sin(theta)*math.sin(phi)
+                    verts.append((cx+sx*x,cy+sy*y,cz+sz*z))
+                    n=(x/sx,y/sy,z/sz)
+                    length=math.sqrt(sum(v*v for v in n))
+                    normals.append(tuple(v/length for v in n))
+            for r in range(rings):
+                for s in range(segments):
+                    a=base+r*(segments+1)+s
+                    b=a+segments+1
+                    indices.extend([a,b,a+1,b,b+1,a+1])
         def accessor(values,fmt,typ,component,target,bounds=False):
             global data
             flat=[v for xyz in values for v in xyz] if typ=="VEC3" else values
