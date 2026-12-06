@@ -37,6 +37,28 @@ for name,amp,cycles in [("idle",.08,1),("walk",.45,2),("run",.8,3),("jump",.6,1)
         sampler=len(anim["samplers"])
         anim["samplers"].append({"input":0,"output":acc,"interpolation":"LINEAR"})
         anim["channels"].append({"sampler":sampler,"target":{"node":node,"path":"rotation"}})
+    # Rigid diagnostic geometry attached to each animated joint.
+    # This is a visible articulated mannequin, not a deformable skin.
+    for i,node in enumerate(doc["nodes"]):
+        sx,sy,sz=(.12,.12,.12) if i==2 else (.075,.16,.075)
+        verts=[(x*sx,y*sy,z*sz) for x,y,z in [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]]
+        indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,2,3,7,2,7,6,1,2,6,1,6,5,3,0,4,3,4,7]
+        off=len(data)
+        data+=struct.pack("<24f",*(v for xyz in verts for v in xyz))
+        view=len(doc["bufferViews"])
+        doc["bufferViews"].append({"buffer":0,"byteOffset":off,"byteLength":96,"target":34962})
+        pos=len(doc["accessors"])
+        doc["accessors"].append({"bufferView":view,"componentType":5126,"count":8,"type":"VEC3","min":[-sx,-sy,-sz],"max":[sx,sy,sz]})
+        off=len(data)
+        data+=struct.pack("<36H",*indices)
+        view=len(doc["bufferViews"])
+        doc["bufferViews"].append({"buffer":0,"byteOffset":off,"byteLength":72,"target":34963})
+        idx=len(doc["accessors"])
+        doc["accessors"].append({"bufferView":view,"componentType":5123,"count":36,"type":"SCALAR"})
+        meshes=doc.setdefault("meshes",[])
+        node["mesh"]=len(meshes)
+        meshes.append({"primitives":[{"attributes":{"POSITION":pos},"indices":idx,"material":i%2}]})
+    doc["materials"]=[{"pbrMetallicRoughness":{"baseColorFactor":[.38,.32,.91,1],"metallicFactor":0,"roughnessFactor":.8}},{"pbrMetallicRoughness":{"baseColorFactor":[.79,.98,.27,1],"metallicFactor":0,"roughnessFactor":.8}}]
     doc["buffers"][0]["byteLength"]=len(data)
     j=json.dumps(doc,separators=(",",":")).encode()
     j+=b" "*((-len(j))%4)
