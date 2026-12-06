@@ -32,7 +32,8 @@ jobs:
               assert kind==b"BIN\x00" and size==d["buffers"][0]["byteLength"]
               assert len(b)==28+n+size
               assert len(d["nodes"])==11
-              assert len(d["animations"][0]["channels"])==10
+              assert len(d["animations"][0]["channels"])==11
+              assert any(c["target"]=={"node":0,"path":"translation"} for c in d["animations"][0]["channels"])
               for v in d["bufferViews"]:
                   assert v["byteOffset"]+v["byteLength"]<=size
               assert len(d["meshes"])==11
