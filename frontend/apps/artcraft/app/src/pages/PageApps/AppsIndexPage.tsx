@@ -25,10 +25,10 @@ export const AppsIndexPage = () => {
     <div className="fixed inset-0 overflow-y-auto bg-ui-background pt-[56px] text-base-fg">
       <main className="mx-auto w-full max-w-6xl px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
         <p className="hud-label mb-4 text-ui-accent-ink">
-          Your creative workspace
+          Dreamz Studio / Your creative workspace
         </p>
         <h1 className="max-w-3xl font-display text-3xl leading-tight tracking-tight sm:text-5xl">
-          What will you <span className="text-ui-accent-ink">craft</span> today?
+          Make what <span className="text-ui-accent-ink">moves.</span>
         </h1>
         <p className="mt-4 max-w-xl text-sm leading-relaxed text-base-fg/70 sm:text-base">
           Start with an idea. Choose a tool to bring it to life.
@@ -57,16 +57,27 @@ export const AppsIndexPage = () => {
   );
 };
 
+const dreamzIcons: Record<string, string> = {
+  "text-to-image": "studio",
+  "image-to-video": "film",
+  "create-audio": "audio",
+  "2d-canvas": "canvas",
+  "edit-image": "photo",
+  "video-editor": "film",
+  "moodboard": "design",
+};
+
 function AppCard({ app }: { app: FullAppItem }) {
   const palette = getAppCardPalette(app.id);
   const enabled = !!app.action;
+  const dreamzIcon = dreamzIcons[app.id];
 
   return (
     <button
       onClick={() => goToApp(app.action)}
       disabled={!enabled}
       className={twMerge(
-        "group relative flex h-full rounded-[3px] border border-ui-border bg-white/5 p-5 text-left transition-colors duration-150 focus-visible:border-primary",
+        "group relative flex h-full rounded-xl border border-ui-border bg-ui-panel p-5 text-left transition-colors duration-150 focus-visible:border-primary",
         enabled ? twMerge("cursor-pointer", palette.hoverStyle) : "cursor-default opacity-60",
       )}
     >
@@ -78,7 +89,13 @@ function AppCard({ app }: { app: FullAppItem }) {
             palette.iconColor,
           )}
         >
-          <DynamicIcon icon={app.icon} className="text-base" />
+          {dreamzIcon ? (
+            <svg viewBox="0 0 76 76" className="h-10 w-10" aria-hidden="true">
+              <use href={`/dreamz-app-icons.svg#${dreamzIcon}`} />
+            </svg>
+          ) : (
+            <DynamicIcon icon={app.icon} className="text-base" />
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
@@ -100,7 +117,7 @@ function AppCard({ app }: { app: FullAppItem }) {
               )}
             </div>
             {enabled && (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] border border-white/15 text-white/40 transition-colors duration-150 group-hover:border-white/40 group-hover:text-white">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] border border-ui-border text-base-fg/60 transition-colors duration-150 group-hover:text-base-fg">
                 <ArrowRightIcon className="text-xs" />
               </span>
             )}
