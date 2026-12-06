@@ -33,7 +33,7 @@ jobs:
           grep -q 'Dreamz Studio' frontend/apps/artcraft/dist/index.html
           test -s frontend/apps/artcraft/dist/dreamz-icon.svg
       - run: cargo check --locked -p artcraft
-      - run: cargo build --locked -p artcraft
+      - run: cargo build --locked -p artcraft --features tauri/custom-protocol
       - name: Collect native development executable
         run: |
           mkdir -p dreamz-build
@@ -55,7 +55,7 @@ jobs:
           mkdir -p dreamz-runtime
           xvfb-run -a -s "-screen 0 1440x900x24" bash -euc '
             openbox > dreamz-runtime/window-manager.log 2>&1 &
-            target/debug/artcraft > dreamz-runtime/application.log 2>&1 &
+            WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1 target/debug/artcraft > dreamz-runtime/application.log 2>&1 &
             pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
             for i in $(seq 1 30); do
