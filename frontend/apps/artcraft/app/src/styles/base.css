@@ -861,3 +861,28 @@ img {
     margin-inline: 32px;
   }
 }
+
+/* Dreamz visual identity: preserve existing layout and theme contracts. */
+:root, .theme-gray {
+  --st-bg: #17171b;
+  --st-panel: #202026;
+  --st-modal: #202026;
+  --st-controls: #292930;
+  --st-controls-rgb: 41 41 48;
+  --st-sunken: #101014;
+  --primary: 250 77% 64%;
+  --ring: 250 85% 76%;
+}
+.theme-light {
+  --st-bg: #eeeae1;
+  --st-panel: #f8f5ee;
+  --st-modal: #f8f5ee;
+  --st-controls: #e1ded5;
+  --st-controls-rgb: 225 222 213;
+  --st-sunken: #d8d4ca;
+  --primary: 250 65% 48%;
+  --ring: 250 65% 48%;
+}
+:focus-visible { outline-color: #9b8cff; }
+.theme-light :focus-visible { outline-color: #5140bd; }
+::selection { background: #6251e9; color: #fff; }
