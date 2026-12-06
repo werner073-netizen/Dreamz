@@ -48,9 +48,9 @@ jobs:
       - name: Render actual GLB animation frames
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy xvfb xauth libgl1-mesa-dri
           mkdir -p dreamz-motion-preview
-          blender -b -t 2 --python-exit-code 1 --python script/dreamz/render_motion_preview.py
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a blender -b -t 2 --python-exit-code 1 --python script/dreamz/render_motion_preview.py
           test "$(find dreamz-motion-preview -name '*.png' -size +0c | wc -l)" -eq 16
       - uses: actions/upload-artifact@v4
         with:
