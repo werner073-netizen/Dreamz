@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2.0.0-rc",
-  "productName": "ArtCraft",
+  "productName": "Dreamz Studio",
   "version": "0.42.1",
   "identifier": "ai.artcraft.app",
   "build": {
@@ -26,8 +26,8 @@
           "data:",
           "https://*.fakeyou.com",
           "https://*.storyteller.ai",
-          "https://www.google-analytics.com",
-          "https://www.googletagmanager.com",
+
+
           "ipc://localhost",
           "tauri://localhost"
         ],
@@ -39,13 +39,13 @@
           "blob:",
           "data:",
           "http://ipc.localhost",
-          "https://*.clarity.ms",
+
           "https://*.fakeyou.com",
           "https://*.storyteller.ai",
           "https://asset.localhost",
           "https://unpkg.com/detect-gpu@5.0.70/",
-          "https://www.google-analytics.com",
-          "https://www.googletagmanager.com",
+
+
           "ipc://localhost",
           "tauri://localhost"
         ],
@@ -70,11 +70,11 @@
           "asset:",
           "blob:",
           "data:",
-          "https://*.clarity.ms",
+
           "https://*.fakeyou.com",
           "https://*.storyteller.ai",
           "https://*.unpkg.com",
-          "https://clarity.ms",
+
           "https://unpkg.com",
           "ipc://localhost",
           "tauri:",
