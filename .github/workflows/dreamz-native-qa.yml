@@ -29,3 +29,16 @@ jobs:
         working-directory: frontend
       - run: cargo check --locked -p artcraft
       - run: cargo build --locked -p artcraft
+      - name: Collect native development executable
+        run: |
+          mkdir -p dreamz-build
+          test -x target/debug/artcraft
+          cp target/debug/artcraft dreamz-build/dreamz-studio
+          sha256sum dreamz-build/dreamz-studio > dreamz-build/SHA256SUMS
+      - name: Upload Linux development executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: dreamz-studio-linux-development
+          path: dreamz-build/
+          if-no-files-found: error
+          retention-days: 7
