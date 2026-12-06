@@ -35,7 +35,9 @@ jobs:
               assert len(d["animations"][0]["channels"])==10
               for v in d["bufferViews"]:
                   assert v["byteOffset"]+v["byteLength"]<=size
+              assert len(d["meshes"])==11
               for a in d["accessors"][1:]:
+                  if a["type"]!="VEC4": continue
                   v=d["bufferViews"][a["bufferView"]]
                   for q in struct.iter_unpack("<4f",b[28+n+v["byteOffset"]:28+n+v["byteOffset"]+v["byteLength"]]):
                       assert abs(sum(x*x for x in q)-1)<1e-5
