@@ -1,4 +1,4 @@
-"""Generate an original two-joint skeletal animation prototype.
+"""Generate an original articulated humanoid motion prototype.
 Not a production humanoid rig or a drop-in replacement for existing clips.
 """
 import json, struct, math, argparse
@@ -26,6 +26,7 @@ for name,amp,cycles in [("idle",.08,1),("walk",.45,2),("run",.8,3),("jump",.6,1)
         values=[]
         for t in times:
             a=amp*scale*math.sin(math.pi*t*cycles+phase)
+            if node in (4,6,8,10): a=abs(a) * (-1 if node in (4,6) else 1)
             values.extend([math.sin(a/2),0,0,math.cos(a/2)])
         offset=len(data)
         data+=struct.pack("<"+"f"*len(values),*values)
@@ -37,27 +38,52 @@ for name,amp,cycles in [("idle",.08,1),("walk",.45,2),("run",.8,3),("jump",.6,1)
         sampler=len(anim["samplers"])
         anim["samplers"].append({"input":0,"output":acc,"interpolation":"LINEAR"})
         anim["channels"].append({"sampler":sampler,"target":{"node":node,"path":"rotation"}})
-    # Rigid diagnostic geometry attached to each animated joint.
+    # Anatomical rest pose and overlapping rounded limb geometry.
+    rest={1:[0,1.02,0],2:[0,.48,0],3:[-.22,.34,0],4:[0,-.30,0],5:[.22,.34,0],6:[0,-.30,0],7:[-.105,.91,0],8:[0,-.43,0],9:[.105,.91,0],10:[0,-.43,0]}
+    for k,v in rest.items(): doc["nodes"][k]["translation"]=v
+    shapes=[(.16,.12,.11,0,.94,0),(.21,.29,.12,0,.20,0),(.115,.16,.11,0,.08,0),(.085,.20,.085,0,-.15,0),(.065,.19,.065,0,-.13,0),(.085,.20,.085,0,-.15,0),(.065,.19,.065,0,-.13,0),(.10,.27,.10,0,-.20,0),(.075,.27,.09,0,-.20,.025),(.10,.27,.10,0,-.20,0),(.075,.27,.09,0,-.20,.025)]
+    # Rigid articulated geometry; skinning remains a separate milestone.
     # This is a visible articulated mannequin, not a deformable skin.
     for i,node in enumerate(doc["nodes"]):
-        sx,sy,sz=(.12,.12,.12) if i==2 else (.075,.16,.075)
-        verts=[(x*sx,y*sy,z*sz) for x,y,z in [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]]
-        indices=[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,2,3,7,2,7,6,1,2,6,1,6,5,3,0,4,3,4,7]
-        off=len(data)
-        data+=struct.pack("<24f",*(v for xyz in verts for v in xyz))
-        view=len(doc["bufferViews"])
-        doc["bufferViews"].append({"buffer":0,"byteOffset":off,"byteLength":96,"target":34962})
-        pos=len(doc["accessors"])
-        doc["accessors"].append({"bufferView":view,"componentType":5126,"count":8,"type":"VEC3","min":[-sx,-sy,-sz],"max":[sx,sy,sz]})
-        off=len(data)
-        data+=struct.pack("<36H",*indices)
-        view=len(doc["bufferViews"])
-        doc["bufferViews"].append({"buffer":0,"byteOffset":off,"byteLength":72,"target":34963})
-        idx=len(doc["accessors"])
-        doc["accessors"].append({"bufferView":view,"componentType":5123,"count":36,"type":"SCALAR"})
+        sx,sy,sz,cx,cy,cz=shapes[i]
+        verts=[]
+        normals=[]
+        indices=[]
+        rings,segments=16,24
+        for r in range(rings+1):
+            theta=math.pi*r/rings
+            for s in range(segments+1):
+                phi=2*math.pi*s/segments
+                x,y,z=math.sin(theta)*math.cos(phi),math.cos(theta),math.sin(theta)*math.sin(phi)
+                verts.append((cx+sx*x,cy+sy*y,cz+sz*z))
+                n=(x/sx,y/sy,z/sz)
+                length=math.sqrt(sum(v*v for v in n))
+                normals.append(tuple(v/length for v in n))
+        for r in range(rings):
+            for s in range(segments):
+                a=r*(segments+1)+s
+                b=a+segments+1
+                indices.extend([a,a+1,b,b,a+1,b+1])
+        def accessor(values,fmt,typ,component,target,bounds=False):
+            global data
+            flat=[v for xyz in values for v in xyz] if typ=="VEC3" else values
+            raw=struct.pack("<"+str(len(flat))+fmt,*flat)
+            off=len(data)
+            data+=raw
+            view=len(doc["bufferViews"])
+            doc["bufferViews"].append({"buffer":0,"byteOffset":off,"byteLength":len(raw),"target":target})
+            acc=len(doc["accessors"])
+            entry={"bufferView":view,"componentType":component,"count":len(values),"type":typ}
+            if bounds:
+                entry.update(min=[min(v[k] for v in values) for k in range(3)],max=[max(v[k] for v in values) for k in range(3)])
+            doc["accessors"].append(entry)
+            return acc
+        pos=accessor(verts,"f","VEC3",5126,34962,True)
+        normal=accessor(normals,"f","VEC3",5126,34962)
+        idx=accessor(indices,"H","SCALAR",5123,34963)
         meshes=doc.setdefault("meshes",[])
         node["mesh"]=len(meshes)
-        meshes.append({"primitives":[{"attributes":{"POSITION":pos},"indices":idx,"material":i%2}]})
+        meshes.append({"primitives":[{"attributes":{"POSITION":pos,"NORMAL":normal},"indices":idx,"material":i%2}]})
     doc["materials"]=[{"pbrMetallicRoughness":{"baseColorFactor":[.38,.32,.91,1],"metallicFactor":0,"roughnessFactor":.8}},{"pbrMetallicRoughness":{"baseColorFactor":[.79,.98,.27,1],"metallicFactor":0,"roughnessFactor":.8}}]
     # Root translation distinguishes locomotion and jumping from idle.
     positions=[]
