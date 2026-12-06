@@ -44,3 +44,19 @@ for theme in ("gray","night"):
                 pixels.append(tuple(max(0,min(255,int(c))) for c in base))
         im.putdata(pixels)
         im.save(f,"WEBP",quality=90)
+
+# Original abstract sample images, not replicas of the upstream memes.
+from PIL import ImageDraw
+for i,f in enumerate(sorted((root/"memes").glob("*.jpg"))):
+    print(f)
+    if not args.apply: continue
+    im=Image.new("RGB",(640,640),(24,24,30))
+    d=ImageDraw.Draw(im)
+    palette=[(98,81,233),(201,250,69),(255,117,72),(75,210,190),(240,138,182),(120,170,255)]
+    c=palette[i%len(palette)]
+    for k in range(12):
+        r=250-k*17
+        d.ellipse((320-r,320-r,320+r,320+r),outline=c,width=3)
+    d.polygon([(320,110),(530,460),(110,460)],fill=c)
+    d.ellipse((250,250,390,390),fill=(24,24,30))
+    im.save(f,"JPEG",quality=92)
