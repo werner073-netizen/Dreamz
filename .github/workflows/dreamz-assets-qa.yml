@@ -28,6 +28,12 @@ jobs:
           skies=[f for theme in ('gray','night') for f in (root/'skybox'/theme).glob('*.webp')]
           assert len(sounds)==29
           assert len(skies)==12
+          samples=list((root/'memes').glob('*.jpg'))
+          assert len(samples)==6
+          for f in samples:
+              with Image.open(f) as im:
+                  assert im.size==(640,640) and im.format=='JPEG'
+                  im.load()
           for f in sounds:
               with wave.open(str(f)) as w:
                   assert w.getnchannels()==1 and w.getframerate()==22050 and w.getnframes()>0
@@ -53,6 +59,7 @@ jobs:
         with:
           name: dreamz-original-assets-qa
           path: |
+            frontend/apps/artcraft/app/public/resources/memes/*.jpg
             frontend/apps/artcraft/app/public/resources/sound/*.wav
             frontend/apps/artcraft/app/public/resources/skybox/gray/*.webp
             frontend/apps/artcraft/app/public/resources/skybox/night/*.webp
