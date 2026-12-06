@@ -50,11 +50,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender
           mkdir -p dreamz-motion-preview
-          blender -b -t 2 --python script/dreamz/render_motion_preview.py
+          blender -b -t 2 --python-exit-code 1 --python script/dreamz/render_motion_preview.py
+          test "$(find dreamz-motion-preview -name '*.png' -size +0c | wc -l)" -eq 16
       - uses: actions/upload-artifact@v4
         with:
           name: dreamz-motion-rendered-preview
           path: dreamz-motion-preview/
+          if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
