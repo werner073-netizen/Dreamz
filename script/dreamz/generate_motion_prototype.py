@@ -59,6 +59,22 @@ for name,amp,cycles in [("idle",.08,1),("walk",.45,2),("run",.8,3),("jump",.6,1)
         node["mesh"]=len(meshes)
         meshes.append({"primitives":[{"attributes":{"POSITION":pos},"indices":idx,"material":i%2}]})
     doc["materials"]=[{"pbrMetallicRoughness":{"baseColorFactor":[.38,.32,.91,1],"metallicFactor":0,"roughnessFactor":.8}},{"pbrMetallicRoughness":{"baseColorFactor":[.79,.98,.27,1],"metallicFactor":0,"roughnessFactor":.8}}]
+    # Root translation distinguishes locomotion and jumping from idle.
+    positions=[]
+    for t in times:
+        phase=math.pi*t*cycles
+        y=.32*max(0,math.sin(math.pi*t/2)) if name=="jump" else (.035 if name=="walk" else .07 if name=="run" else .005)*math.sin(phase)**2
+        positions.extend([0,y,0])
+    off=len(data)
+    data+=struct.pack("<"+"f"*len(positions),*positions)
+    view=len(doc["bufferViews"])
+    doc["bufferViews"].append({"buffer":0,"byteOffset":off,"byteLength":len(positions)*4})
+    acc=len(doc["accessors"])
+    doc["accessors"].append({"bufferView":view,"componentType":5126,"count":len(times),"type":"VEC3"})
+    anim=doc["animations"][0]
+    sampler=len(anim["samplers"])
+    anim["samplers"].append({"input":0,"output":acc,"interpolation":"LINEAR"})
+    anim["channels"].append({"sampler":sampler,"target":{"node":0,"path":"translation"}})
     doc["buffers"][0]["byteLength"]=len(data)
     j=json.dumps(doc,separators=(",",":")).encode()
     j+=b" "*((-len(j))%4)
