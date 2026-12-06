@@ -6,13 +6,14 @@ on:
     paths:
       - script/dreamz/generate_motion_prototype.py
       - script/dreamz/render_motion_preview.py
+      - script/dreamz/build_continuous_character.py
       - .github/workflows/dreamz-motion-qa.yml
 permissions:
   contents: read
 jobs:
   motion:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - run: python3 script/dreamz/generate_motion_prototype.py
@@ -64,6 +65,16 @@ jobs:
         with:
           name: dreamz-motion-rendered-preview
           path: dreamz-motion-preview/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build continuous character prototype
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a blender -b -t 2 --python-exit-code 1 --python script/dreamz/build_continuous_character.py
+          test "$(find dreamz-continuous-prototype -name '*.glb' -size +0c | wc -l)" -eq 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dreamz-continuous-prototype
+          path: dreamz-continuous-prototype/
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
