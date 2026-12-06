@@ -42,3 +42,36 @@ jobs:
           path: dreamz-build/
           if-no-files-found: error
           retention-days: 7
+      - name: Install headless display tools
+        run: sudo apt-get install -y xvfb xauth openbox x11-utils imagemagick
+      - name: Launch native application and capture window
+        timeout-minutes: 3
+        run: |
+          mkdir -p dreamz-runtime
+          xvfb-run -a -s "-screen 0 1440x900x24" bash -euc '
+            openbox > dreamz-runtime/window-manager.log 2>&1 &
+            target/debug/artcraft > dreamz-runtime/application.log 2>&1 &
+            pid=$!
+            trap "kill $pid 2>/dev/null || true" EXIT
+            for i in $(seq 1 30); do
+              kill -0 "$pid"
+              xprop -root _NET_CLIENT_LIST > dreamz-runtime/windows.txt
+              if grep -Eq "0x[1-9a-f][0-9a-f]*" dreamz-runtime/windows.txt; then
+                sleep 5
+                kill -0 "$pid"
+                import -window root dreamz-runtime/desktop.png
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "No application window detected" >&2
+            exit 1
+          '
+      - name: Upload runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dreamz-linux-runtime-evidence
+          path: dreamz-runtime/
+          if-no-files-found: warn
+          retention-days: 7
