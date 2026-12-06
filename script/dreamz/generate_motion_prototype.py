@@ -90,6 +90,52 @@ for name,amp,cycles in [("idle",.08,1),("walk",.45,2),("run",.8,3),("jump",.6,1)
         meshes=doc.setdefault("meshes",[])
         node["mesh"]=len(meshes)
         meshes.append({"primitives":[{"attributes":{"POSITION":pos,"NORMAL":normal},"indices":idx,"material":i%2}]})
+    # Preserve the animated hierarchy and bind a separate mesh node to it.
+    # Each anatomical shell has blended weights near its proximal joint.
+    parents={child:i for i,node in enumerate(doc["nodes"]) for child in node.get("children",[])}
+    world=[]
+    for i,node in enumerate(doc["nodes"]):
+        t=node.get("translation",[0,0,0])
+        p=world[parents[i]] if i in parents else [0,0,0]
+        world.append([p[k]+t[k] for k in range(3)])
+    def append_accessor(raw,component,count,typ,target=None):
+        global data
+        data+=b"\\x00"*((-len(data))%4)
+        view={"buffer":0,"byteOffset":len(data),"byteLength":len(raw)}
+        if target: view["target"]=target
+        vi=len(doc["bufferViews"])
+        doc["bufferViews"].append(view)
+        data+=raw
+        ai=len(doc["accessors"])
+        doc["accessors"].append({"bufferView":vi,"componentType":component,"count":count,"type":typ})
+        return ai
+    matrices=[]
+    for x,y,z in world:
+        matrices.extend([1,0,0,0,0,1,0,0,0,0,1,0,-x,-y,-z,1])
+    ibm=append_accessor(struct.pack("<176f",*matrices),5126,11,"MAT4")
+    doc["skins"]=[{"joints":list(range(11)),"skeleton":0,"inverseBindMatrices":ibm}]
+    for i,mesh in enumerate(doc["meshes"]):
+        prim=mesh["primitives"][0]
+        acc=doc["accessors"][prim["attributes"]["POSITION"]]
+        view=doc["bufferViews"][acc["bufferView"]]
+        off=view["byteOffset"]
+        local=list(struct.iter_unpack("<3f",data[off:off+view["byteLength"]]))
+        globalpos=[tuple(v[k]+world[i][k] for k in range(3)) for v in local]
+        raw=struct.pack("<"+str(len(local)*3)+"f",*(v for xyz in globalpos for v in xyz))
+        data=data[:off]+raw+data[off+len(raw):]
+        acc["min"]=[min(v[k] for v in globalpos) for k in range(3)]
+        acc["max"]=[max(v[k] for v in globalpos) for k in range(3)]
+        joints=[]; weights=[]
+        for x,y,z in local:
+            parent=parents.get(i,i)
+            blend=max(0,min(.5,(y+.08)*3)) if i in (3,4,5,6,7,8,9,10) else 0
+            joints.extend([i,parent,0,0])
+            weights.extend([1-blend,blend,0,0])
+        prim["attributes"]["JOINTS_0"]=append_accessor(bytes(joints),5121,len(local),"VEC4",34962)
+        prim["attributes"]["WEIGHTS_0"]=append_accessor(struct.pack("<"+str(len(weights))+"f",*weights),5126,len(local),"VEC4",34962)
+        del doc["nodes"][i]["mesh"]
+        doc["scenes"][0]["nodes"].append(len(doc["nodes"]))
+        doc["nodes"].append({"name":"Skin_"+str(i),"mesh":i,"skin":0})
     doc["materials"]=[{"pbrMetallicRoughness":{"baseColorFactor":[.38,.32,.91,1],"metallicFactor":0,"roughnessFactor":.8}},{"pbrMetallicRoughness":{"baseColorFactor":[.79,.98,.27,1],"metallicFactor":0,"roughnessFactor":.8}}]
     # Root translation distinguishes locomotion and jumping from idle.
     positions=[]
