@@ -38,6 +38,17 @@ jobs:
           print('Validated 29 WAV files and 12 WebP textures')
           PY
           git diff --stat
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+        working-directory: frontend
+      - name: Build frontend with original replacement assets
+        run: npx --no-install nx run artcraft:build
+        working-directory: frontend
+        env:
+          NX_DAEMON: 'false'
+          NX_NO_CLOUD: 'true'
       - uses: actions/upload-artifact@v4
         with:
           name: dreamz-original-assets-qa
