@@ -1,0 +1,48 @@
+name: Dreamz motion QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [dreamz/baseline-qa]
+    paths:
+      - script/dreamz/generate_motion_prototype.py
+      - .github/workflows/dreamz-motion-qa.yml
+permissions:
+  contents: read
+jobs:
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 script/dreamz/generate_motion_prototype.py
+      - name: Validate GLB structure and tracks
+        run: |
+          python3 - <<'PY'
+          import json,struct,math
+          from pathlib import Path
+          files=list(Path("dreamz-motion-prototype").glob("*.glb"))
+          assert {f.stem for f in files}=={"idle","walk","run","jump"}
+          for f in files:
+              b=f.read_bytes()
+              assert struct.unpack_from("<4sII",b)==(b"glTF",2,len(b))
+              n,kind=struct.unpack_from("<I4s",b,12)
+              assert kind==b"JSON"
+              d=json.loads(b[20:20+n])
+              size,kind=struct.unpack_from("<I4s",b,20+n)
+              assert kind==b"BIN\x00" and size==d["buffers"][0]["byteLength"]
+              assert len(b)==28+n+size
+              assert len(d["nodes"])==11
+              assert len(d["animations"][0]["channels"])==10
+              for v in d["bufferViews"]:
+                  assert v["byteOffset"]+v["byteLength"]<=size
+              for a in d["accessors"][1:]:
+                  v=d["bufferViews"][a["bufferView"]]
+                  for q in struct.iter_unpack("<4f",b[28+n+v["byteOffset"]:28+n+v["byteOffset"]+v["byteLength"]]):
+                      assert abs(sum(x*x for x in q)-1)<1e-5
+              print(f, "structure and quaternion checks passed")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dreamz-motion-prototypes
+          path: dreamz-motion-prototype/
+          retention-days: 7
