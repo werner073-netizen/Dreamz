@@ -57,7 +57,7 @@ jobs:
               kill -0 "$pid"
               xprop -root _NET_CLIENT_LIST > dreamz-runtime/windows.txt
               if grep -Eq "0x[1-9a-f][0-9a-f]*" dreamz-runtime/windows.txt; then
-                sleep 5
+                sleep 30
                 kill -0 "$pid"
                 import -window root dreamz-runtime/desktop.png
                 exit 0
@@ -67,6 +67,16 @@ jobs:
             echo "No application window detected" >&2
             exit 1
           '
+      - name: Redact session tokens from runtime logs
+        if: always()
+        run: |
+          if test -f dreamz-runtime/application.log; then
+            sed -i -E 's/app_session_[A-Za-z0-9_-]+/[REDACTED]/g' dreamz-runtime/application.log
+          fi
+      - name: Reject blank screenshots
+        run: |
+          mean=$(convert dreamz-runtime/desktop.png -gravity center -crop 80%x80%+0+0 -colorspace gray -format "%[fx:mean]" info:)
+          awk -v mean="$mean" 'BEGIN {exit !(mean > 0.015)}'
       - name: Upload runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
