@@ -1,0 +1,49 @@
+name: Dreamz original assets QA
+on:
+  push:
+    branches: ['dreamz/baseline-qa']
+    paths: ['.github/workflows/dreamz-assets-qa.yml','script/dreamz/generate_original_assets.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.1.1
+      - run: python script/dreamz/generate_original_assets.py --apply
+      - name: Validate replacement assets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import wave
+          root=Path('frontend/apps/artcraft/app/public/resources')
+          sounds=list((root/'sound').glob('*.wav'))
+          skies=[f for theme in ('gray','night') for f in (root/'skybox'/theme).glob('*.webp')]
+          assert len(sounds)==29
+          assert len(skies)==12
+          for f in sounds:
+              with wave.open(str(f)) as w:
+                  assert w.getnchannels()==1 and w.getframerate()==22050 and w.getnframes()>0
+          for f in skies:
+              with Image.open(f) as im:
+                  assert im.size==(256,256) and im.format=='WEBP'
+                  im.load()
+          print('Validated 29 WAV files and 12 WebP textures')
+          PY
+          git diff --stat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dreamz-original-assets-qa
+          path: |
+            frontend/apps/artcraft/app/public/resources/sound/*.wav
+            frontend/apps/artcraft/app/public/resources/skybox/gray/*.webp
+            frontend/apps/artcraft/app/public/resources/skybox/night/*.webp
+          if-no-files-found: error
+          retention-days: 7
