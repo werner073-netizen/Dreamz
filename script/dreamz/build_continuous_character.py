@@ -35,6 +35,30 @@ for path in sorted(Path("dreamz-motion-prototype").glob("*.glb")):
     smooth.iterations=5
     bpy.ops.object.modifier_apply(modifier=smooth.name)
     for poly in body.data.polygons: poly.use_smooth=True
+    # Verify topology rather than assuming voxel remeshing joined every shell.
+    import bmesh
+    bm=bmesh.new()
+    bm.from_mesh(body.data)
+    remaining=set(bm.verts)
+    components=[]
+    while remaining:
+        seed=remaining.pop()
+        stack=[seed]
+        count=1
+        while stack:
+            v=stack.pop()
+            for edge in v.link_edges:
+                other=edge.other_vert(v)
+                if other in remaining:
+                    remaining.remove(other)
+                    stack.append(other)
+                    count+=1
+        components.append(count)
+    nonmanifold=sum(not e.is_manifold for e in bm.edges)
+    bm.free()
+    print("Topology:",path.name,"components",sorted(components,reverse=True),"nonmanifold edges",nonmanifold)
+    assert len(components)==1, "Body has disconnected mesh islands"
+    assert nonmanifold==0, "Body is not a closed manifold"
     # Distance-based weighting is deterministic, but requires visual refinement.
     bones=list(rig.data.bones)
     groups=[body.vertex_groups.new(name=b.name) for b in bones]
