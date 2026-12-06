@@ -5,13 +5,14 @@ on:
     branches: [dreamz/baseline-qa]
     paths:
       - script/dreamz/generate_motion_prototype.py
+      - script/dreamz/render_motion_preview.py
       - .github/workflows/dreamz-motion-qa.yml
 permissions:
   contents: read
 jobs:
   motion:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - run: python3 script/dreamz/generate_motion_prototype.py
@@ -44,6 +45,17 @@ jobs:
                       assert abs(sum(x*x for x in q)-1)<1e-5
               print(f, "structure and quaternion checks passed")
           PY
+      - name: Render actual GLB animation frames
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          mkdir -p dreamz-motion-preview
+          blender -b -t 2 --python script/dreamz/render_motion_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dreamz-motion-rendered-preview
+          path: dreamz-motion-preview/
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: dreamz-motion-prototypes
