@@ -27,6 +27,11 @@ jobs:
         working-directory: frontend
       - run: npx --no-install nx run artcraft:build
         working-directory: frontend
+      - name: Verify bundled frontend entry
+        run: |
+          test -s frontend/apps/artcraft/dist/index.html
+          grep -q 'Dreamz Studio' frontend/apps/artcraft/dist/index.html
+          test -s frontend/apps/artcraft/dist/dreamz-icon.svg
       - run: cargo check --locked -p artcraft
       - run: cargo build --locked -p artcraft
       - name: Collect native development executable
@@ -77,6 +82,8 @@ jobs:
         run: |
           mean=$(convert dreamz-runtime/desktop.png -gravity center -crop 80%x80%+0+0 -colorspace gray -format "%[fx:mean]" info:)
           awk -v mean="$mean" 'BEGIN {exit !(mean > 0.015)}'
+          colors=$(convert dreamz-runtime/desktop.png -gravity center -crop 80%x80%+0+0 -format "%k" info:)
+          test "$colors" -gt 32
       - name: Upload runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
