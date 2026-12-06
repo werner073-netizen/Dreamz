@@ -51,9 +51,18 @@ for name,amp,cycles in [("idle",.08,1),("walk",.45,2),("run",.8,3),("jump",.6,1)
         indices=[]
         rings,segments=16,24
         parts=[(sx,sy,sz,cx,cy,cz)]
-        if i in (4,6): parts.append((.065,.095,.045,0,-.32,0))
+        if i in (4,6):
+            parts.append((.052,.075,.035,0,-.32,0))
+            for finger in range(4):
+                parts.append((.012,.043-(abs(finger-1.5)*.004),.014,(finger-1.5)*.023,-.395,0))
+            parts.append((.018,.042,.018,.052 if i==4 else -.052,-.32,.022))
         if i in (8,10): parts.append((.085,.065,.15,0,-.45,.065))
-        if i==2: parts.append((.075,.10,.075,0,-.09,0))
+        if i==2:
+            parts.append((.075,.10,.075,0,-.09,0))
+            parts.append((.075,.075,.085,0,.015,.035))
+            parts.append((.025,.038,.035,0,.075,.102))
+        if i==1:
+            parts.append((.145,.17,.105,0,.025,0))
         for sx,sy,sz,cx,cy,cz in parts:
             base=len(verts)
             for r in range(rings+1):
@@ -69,7 +78,7 @@ for name,amp,cycles in [("idle",.08,1),("walk",.45,2),("run",.8,3),("jump",.6,1)
                 for s in range(segments):
                     a=base+r*(segments+1)+s
                     b=a+segments+1
-                    indices.extend([a,b,a+1,b,b+1,a+1])
+                    indices.extend([a,a+1,b,b,a+1,b+1])
         def accessor(values,fmt,typ,component,target,bounds=False):
             global data
             flat=[v for xyz in values for v in xyz] if typ=="VEC3" else values
