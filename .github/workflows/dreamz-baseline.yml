@@ -26,4 +26,6 @@ jobs:
           node-version: '24'
       - run: npm ci --ignore-scripts
       - run: node --test scripts/unix-dev.test.mjs
+      - name: Run login and guest regression suite
+        run: npx --no-install vitest run --environment jsdom libs/components/login-modal/src/lib/login-modal.spec.tsx
       - run: npx --no-install nx run artcraft:build
