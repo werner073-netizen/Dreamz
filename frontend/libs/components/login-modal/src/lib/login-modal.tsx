@@ -39,7 +39,7 @@ export function LoginModal({
   onOpenChange,
   onArtCraftAuthSuccess,
   isSignUp: initialIsSignUp = true,
-  videoUrl = DEFAULT_SHOWCASE_VIDEO,
+  videoUrl: _videoUrl = DEFAULT_SHOWCASE_VIDEO,
 }: LoginModalProps) {
   const { isOpen, recheckTrigger, closeModal } = useLoginModalStore();
   const [isLoading, setIsLoading] = useState(false);
@@ -75,12 +75,12 @@ export function LoginModal({
         setShowSuccess(false);
         setLoggedInUsername(null);
         setIsLoggedInArtCraft(false);
-        useLoginModalStore.getState().openModal();
+        // Guest startup: do not force an upstream account modal.
       }
     }).catch((error) => {
       if (!active || generation !== authGeneration.current) return;
       setErrorMessage(isDesktopLoginError(error) ? error.message : "Unable to check your account. Please sign in again.");
-      useLoginModalStore.getState().openModal();
+      // A failed upstream session check must not block local editing.
     });
     return () => { active = false; };
   }, [recheckTrigger, closeModal, initialIsSignUp]);
@@ -248,8 +248,8 @@ export function LoginModal({
                         <div className="w-full">
                           <div className="mb-8 text-left">
                             <img
-                              src="/resources/logo/artcraft-icon.png"
-                              alt="ArtCraft"
+                              src="/dreamz-icon.svg"
+                              alt="Dreamz Studio"
                               className="pointer-events-none mb-8 h-8 w-auto select-none"
                               draggable={false}
                             />
@@ -265,11 +265,12 @@ export function LoginModal({
                             </h1>
                             <p className="text-sm leading-relaxed text-white/60">
                               {isSignUp
-                                ? "Sign up to start creating with ArtCraft"
-                                : "Log in to your creative workspace."}
+                                ? "Optional upstream ArtCraft account for connected services"
+                                : "Connect an upstream ArtCraft account. Independent Dreamz accounts are not available yet."}
                             </p>
                           </div>
 
+                          <button type="button" onClick={handleClose} className="mb-6 w-full rounded-lg bg-[#c9fa45] px-4 py-3 font-semibold text-black hover:bg-[#b9ea35]">Continue to local workspace</button>
                           {!isSignUp && <DesktopLoginBridge onActiveChange={setIsChallengeActive} onStart={() => { authGeneration.current += 1; }} onSuccess={handleLoginSuccess} />}
                           {!isSignUp && !isChallengeActive && (
                             <div className="mb-6 flex items-center gap-4 before:h-px before:flex-1 before:bg-white/15 after:h-px after:flex-1 after:bg-white/15">
@@ -289,14 +290,17 @@ export function LoginModal({
                       </div>
 
                       <div className="px-6 pb-6 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-white/25 sm:px-10">
-                        &copy; {new Date().getFullYear()} ArtCraft. All rights
-                        reserved.
+                        Dreamz Studio · Local workspace
                       </div>
                     </div>
 
                     {/* ── Showcase pane (desktop only) ── */}
                     <div className="relative hidden border-l border-white/15 lg:block lg:w-1/2">
-                      <LoginShowcase videoUrl={videoUrl} />
+                      <div className="absolute inset-0 flex flex-col justify-between overflow-hidden bg-[#6251e9] p-10 text-white">
+                        <span className="font-mono text-xs tracking-widest">DREAMZ / CREATIVE TOOLS</span>
+                        <svg viewBox="0 0 300 300" aria-hidden="true" className="w-full"><circle cx="150" cy="150" r="105" fill="none" stroke="#eeeae1" strokeWidth="24"/><path d="M55 210 Q150 -30 245 210" fill="none" stroke="#171714" strokeWidth="32" strokeLinecap="round"/><circle cx="220" cy="65" r="24" fill="#c9fa45"/></svg>
+                        <h2 className="text-5xl font-bold tracking-tight">Make what moves.</h2>
+                      </div>
                     </div>
                   </>
                 )}
