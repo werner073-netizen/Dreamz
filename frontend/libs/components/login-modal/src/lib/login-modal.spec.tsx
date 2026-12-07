@@ -42,6 +42,33 @@ afterEach(() => {
 });
 
 describe("native login modal integration", () => {
+  it("does not force registration on guest startup", async () => {
+    useLoginModalStore.setState({ isOpen: false });
+    const success = vi.fn();
+    await act(async () => { render(<LoginModal onArtCraftAuthSuccess={success} />); });
+    expect(useLoginModalStore.getState().isOpen).toBe(false);
+    expect(screen.queryByText("Create your account")).toBeNull();
+    expect(success).not.toHaveBeenCalled();
+  });
+
+  it("keeps the guest workspace accessible after a failed session check", async () => {
+    useLoginModalStore.setState({ isOpen: false });
+    native.mockRejectedValueOnce(new Error("Offline"));
+    await act(async () => { render(<LoginModal />); });
+    expect(useLoginModalStore.getState().isOpen).toBe(false);
+  });
+
+  it("allows dismissal without creating or authenticating an account", async () => {
+    const success = vi.fn();
+    const close = vi.fn();
+    await act(async () => { render(<LoginModal onClose={close} onArtCraftAuthSuccess={success} />); });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to local workspace" }));
+    expect(useLoginModalStore.getState().isOpen).toBe(false);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(success).not.toHaveBeenCalled();
+    expect(native.mock.calls.map(([command]) => command)).toEqual(["storyteller_get_login_session_command"]);
+  });
+
   it("shows website and QR login only on the login screen", async () => {
     await act(async () => { render(<LoginModal />); });
     expect(screen.getByText("Create your account")).toBeTruthy();
